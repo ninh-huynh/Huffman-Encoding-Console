@@ -73,9 +73,8 @@ void HuffmanEncoding::Encode_a_File(const char * inputFilePath, int id, fstream&
 
 void HuffmanEncoding::Decode_a_File(const char * outputFolder, int id, fstream& inputFile)
 {
-	char sPath[512];
-	sprintf(sPath, "%s\\%s", outputFolder, header.data[id - 1].fileName);
-	fstream outputFile(sPath, ios::binary | ios::out);
+	std::string sPath = (std::filesystem::path(outputFolder) / header.data[id - 1].fileName).string();
+	fstream outputFile(sPath.c_str(), ios::binary | ios::out);
 	convertBit_Byte(id - 1, inputFile, outputFile);
 	int decodeSz = 0;
 	decodeSz =(unsigned int) outputFile.tellp();
@@ -127,31 +126,24 @@ void HuffmanEncoding::PrepareForEncode(const char *sDir)
 	unsigned short totalFile = getTotalFile(sDir);
 	header.setNumberOfFile(totalFile);
 
-	WIN32_FIND_DATA fdFile;
-	HANDLE hFind = NULL;
-	char sPath[256];
-	sprintf(sPath, "%s\\*.*", sDir);
-	if ((hFind = FindFirstFile(sPath, &fdFile)) == INVALID_HANDLE_VALUE)
+	std::error_code ec;
+	if (!std::filesystem::exists(sDir, ec) || !std::filesystem::is_directory(sDir, ec))
 	{
-		printf("Path not found : %s", sPath);
+		printf("Path not found : %s", sDir);
 		return;
 	}
 
-	do
+	for (const auto& entry : std::filesystem::directory_iterator(sDir, ec))
 	{
-		if (strcmp(fdFile.cFileName, ".") != 0
-			&& strcmp(fdFile.cFileName, "..") != 0)
+		if (entry.is_regular_file(ec))
 		{
-			if (!(fdFile.dwFileAttributes &FILE_ATTRIBUTE_DIRECTORY))
-			{
-				static int id = 0;
-				header.setFileInfo(fdFile.cFileName, fdFile.nFileSizeLow, id++);
-				sprintf(sPath, "%s\\%s", sDir, fdFile.cFileName);
-				tree.countChar(sPath);
-			}
+			static int id = 0;
+			std::string fileName = entry.path().filename().string();
+			unsigned int fileSize = static_cast<unsigned int>(entry.file_size(ec));
+			header.setFileInfo(fileName.c_str(), fileSize, id++);
+			tree.countChar(entry.path().string().c_str());
 		}
-	} while (FindNextFile(hFind, &fdFile));
-	FindClose(hFind);
+	}
 
 	tree.exportFeqTab(header.Freq);
 	tree.buildTree();
@@ -186,16 +178,15 @@ void HuffmanEncoding::Encode_a_Folder(const char *sDir, const char *outputFileNa
 	fstream outputFile(outFileNameWithExt, ios::binary | ios::out);
 
 	header.write(outputFile);
-	char sPath[256];
 	for (int i = 0; i < header.nFile; i++)
 	{
-		sprintf(sPath, "%s\\%s", sDir, header.data[i].fileName);
-		Encode_a_File(sPath, i, outputFile);
+		std::string sPath = (std::filesystem::path(sDir) / header.data[i].fileName).string();
+		Encode_a_File(sPath.c_str(), i, outputFile);
 		printf("%2d. %-70s Done!\n", i + 1, header.data[i].fileName);
 	}
 
 	computeAddress();
-	outputFile.seekp(ios::beg);
+	outputFile.seekp(0, ios::beg);
 	header.write(outputFile);
 	
 	outputFile.close();
@@ -203,33 +194,19 @@ void HuffmanEncoding::Encode_a_Folder(const char *sDir, const char *outputFileNa
 
 unsigned short getTotalFile(const char * sDir)
 {
-	WIN32_FIND_DATA fdFile;
-	HANDLE hFind = NULL;
-	char sPath[256];
-
-	sprintf(sPath, "%s\\*.*", sDir);
-	if ((hFind = FindFirstFile(sPath, &fdFile)) == INVALID_HANDLE_VALUE)
-	{
-		
-	}
+	std::error_code ec;
+	if (!std::filesystem::exists(sDir, ec) || !std::filesystem::is_directory(sDir, ec))
+		return 0;
 
 	//Count total file in Directory
 	unsigned short totalFile = 0;
-	do
+	for (const auto& entry : std::filesystem::directory_iterator(sDir, ec))
 	{
-		if (strcmp(fdFile.cFileName, ".") != 0
-			&& strcmp(fdFile.cFileName, "..") != 0)
-		{
-			if (!(fdFile.dwFileAttributes &FILE_ATTRIBUTE_DIRECTORY))
-				totalFile++;
-			else
-			{
-				sprintf(sPath, "%s\\%s", sDir, fdFile.cFileName);
-				totalFile += getTotalFile(sPath);
-			}
-		}
-	} while (FindNextFile(hFind, &fdFile));
-	FindClose(hFind);
+		if (entry.is_regular_file(ec))
+			totalFile++;
+		else if (entry.is_directory(ec))
+			totalFile += getTotalFile(entry.path().string().c_str());
+	}
 	return totalFile;
 }
 

@@ -154,6 +154,6 @@ inline bool PRIORITY_QUEUE<T>::minValue(T & item)
 {
 	if (rear == 0)
 		return false;
-	T = items[0];
+	item = items[0];
 	return true;
 }

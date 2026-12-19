@@ -1,8 +1,9 @@
 #include "CompressFileHeader.h"
+#include <cstring>
 
 CompressFileHeader::CompressFileHeader()
 {
-	strcpy(signature, "hfm");
+	memcpy(signature, "hfm", sizeof(signature));
 	nFile = 0;
 	data = nullptr;
 }
@@ -17,7 +18,7 @@ CompressFileHeader::~CompressFileHeader()
 
 void CompressFileHeader::write(fstream &fOut)
 {
-	fOut.seekp(ios::beg);
+	fOut.seekp(0, ios::beg);
 	fOut.write(signature, sizeof(signature));
 	fOut.write((char*)&Freq, sizeof(Freq));
 	fOut.write((char*)&nFile, sizeof(nFile));
@@ -28,7 +29,7 @@ void CompressFileHeader::write(fstream &fOut)
 bool CompressFileHeader::read(fstream &fIn)
 {
 	fIn.read(signature, sizeof(signature));
-	if (strcmp(signature, "hfm") != 0)
+	if (memcmp(signature, "hfm", sizeof(signature)) != 0)
 		return false;
 	fIn.read((char*)&Freq, sizeof(Freq));
 	fIn.read((char*)&nFile, sizeof(nFile));
