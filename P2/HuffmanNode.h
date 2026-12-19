@@ -10,7 +10,7 @@ private:
 
 	short id;
 public:
-	short left, right; //nút lá có child left, right = -1
+	short left, right; //nÃºt lÃ¡ cÃ³ child left, right = -1
 	HuffmanNode()
 	{
 		freq = 0;

@@ -1,4 +1,5 @@
 #include "DataFileInfo.h"
+#include <cstring>
 
 DataFileInfo::DataFileInfo()
 {

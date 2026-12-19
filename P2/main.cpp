@@ -55,8 +55,13 @@ int main()
 			HFE.Decode_Files(buff, buff1, idList);
 			break;
 		}
-		system("pause");
+		cout << "Press Enter to continue...";
+		cin.get();
+#ifdef _WIN32
 		system("cls");
+#else
+		cout << "\033[2J\033[H";
+#endif
 		cout << "Huffman Compression Program\n";
 		cout << "1. Compress files in folder\n";
 		cout << "2. View compressed file info\n";
